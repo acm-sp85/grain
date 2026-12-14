@@ -301,6 +301,11 @@ export default function HomePage() {
           process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT ||
           ""
         }
+        formspreeMailEndpoint={
+          process.env.FORMSPREE_ENDPOINT_MAIL ||
+          process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT_MAIL ||
+          ""
+        }
       />
     </div>
   );

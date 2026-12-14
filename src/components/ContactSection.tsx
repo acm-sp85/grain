@@ -4,11 +4,19 @@ import { FormEvent, useEffect, useState } from "react";
 
 interface ContactSectionProps {
   formspreeEndpoint?: string;
+  formspreeMailEndpoint?: string;
 }
 
-export function ContactSection({ formspreeEndpoint = "" }: ContactSectionProps) {
+export function ContactSection({
+  formspreeEndpoint = "",
+  formspreeMailEndpoint = "",
+}: ContactSectionProps) {
   const endpoint =
     formspreeEndpoint || process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT || "";
+  const mailEndpoint =
+    formspreeMailEndpoint ||
+    process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT_MAIL ||
+    "";
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -41,8 +49,8 @@ export function ContactSection({ formspreeEndpoint = "" }: ContactSectionProps) 
     setSubStatus("sending");
 
     try {
-      if (endpoint) {
-        const res = await fetch(endpoint, {
+      if (mailEndpoint) {
+        const res = await fetch(mailEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
@@ -163,9 +171,6 @@ export function ContactSection({ formspreeEndpoint = "" }: ContactSectionProps) 
 
         {/* Contact Us Block */}
         <div className="mt-16 flex flex-col items-center">
-          <h2 className="text-xl md:text-2xl font-normal tracking-[0.22em] uppercase text-white mb-6">
-            CONTACT US
-          </h2>
           <button
             type="button"
             onClick={() => {
@@ -174,7 +179,7 @@ export function ContactSection({ formspreeEndpoint = "" }: ContactSectionProps) 
             }}
             className="grain-btn"
           >
-            OPEN FORM
+            CONTACT US
           </button>
         </div>
       </div>
