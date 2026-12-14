@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GRAIN — Analog Renaissance (Next.js Replica)
 
-## Getting Started
+A self-contained Next.js replica of [grainthemovie.com](https://www.grainthemovie.com/) with all images downloaded locally under `public/images/` and zero dependency on Squarespace.
 
-First, run the development server:
+## Pages Included
+- `/` (and `/our-story`) — Full 9-section parallax landing page (Hero, Trailer modal, Directors, World Premiere, Synopsis, Watch Now, Featuring, Produced By, Subscribe & Contact Us).
+- `/news` — 3×5 grid of all 15 festival screenings and streaming announcements.
+- `/news/[year]/[month]/[day]/[slug]` — All 15 news articles with original URLs, images, links, and Previous/Next navigation.
+- `/about` — 2-column About page with portrait and filmmakers' statement.
 
+## Run Locally
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Build & Deploy (Free Static Hosting)
+This project is configured with `output: "export"` in `next.config.ts`, so running:
+```bash
+npm run build
+```
+generates a fully static site in `out/` that you can deploy for free on:
+- **Vercel** (connect repo and deploy automatically)
+- **Cloudflare Pages** (build command: `npm run build`, output directory: `out`)
+- **Netlify** (build command: `npm run build`, publish directory: `out`)
+- **Any static host** (serve the `out/` directory)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Optional: Connect Newsletter & Contact Forms
+By default, the Subscribe and Contact forms show a clean confirmation state client-side. To receive real submissions without a backend, create a free form at [Formspree](https://formspree.io/) and set:
+```bash
+NEXT_PUBLIC_FORMSPREE_ENDPOINT=https://formspree.io/f/your-form-id
+```
+in your `.env.local` or hosting provider's environment variables.
