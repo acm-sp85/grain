@@ -2,9 +2,14 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
-const FORMSPREE_ENDPOINT = process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT || "";
+interface ContactSectionProps {
+  formspreeEndpoint?: string;
+}
 
-export function ContactSection() {
+export function ContactSection({ formspreeEndpoint = "" }: ContactSectionProps) {
+  const endpoint =
+    formspreeEndpoint || process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT || "";
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -36,8 +41,8 @@ export function ContactSection() {
     setSubStatus("sending");
 
     try {
-      if (FORMSPREE_ENDPOINT) {
-        const res = await fetch(FORMSPREE_ENDPOINT, {
+      if (endpoint) {
+        const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
@@ -64,8 +69,8 @@ export function ContactSection() {
     setContactStatus("sending");
 
     try {
-      if (FORMSPREE_ENDPOINT) {
-        const res = await fetch(FORMSPREE_ENDPOINT, {
+      if (endpoint) {
+        const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({

@@ -28,6 +28,6 @@ generates a fully static site in `out/` that you can deploy for free on:
 ## Optional: Connect Newsletter & Contact Forms
 By default, the Subscribe and Contact forms show a clean confirmation state client-side. To receive real submissions without a backend, create a free form at [Formspree](https://formspree.io/) and set:
 ```bash
-NEXT_PUBLIC_FORMSPREE_ENDPOINT=https://formspree.io/f/your-form-id
+FORMSPREE_ENDPOINT=https://formspree.io/f/your-form-id
 ```
 in your `.env.local` or hosting provider's environment variables.

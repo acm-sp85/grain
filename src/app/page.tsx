@@ -295,7 +295,13 @@ export default function HomePage() {
       </section>
 
       {/* 9. SUBSCRIBE & CONTACT US */}
-      <ContactSection />
+      <ContactSection
+        formspreeEndpoint={
+          process.env.FORMSPREE_ENDPOINT ||
+          process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT ||
+          ""
+        }
+      />
     </div>
   );
 }
