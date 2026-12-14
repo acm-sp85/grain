@@ -1,37 +1,61 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 interface ContactSectionProps {
   formspreeEndpoint?: string;
   formspreeMailEndpoint?: string;
+  turnstileSiteKey?: string;
 }
+
+const MIN_SUBMIT_MS = 1500;
 
 export function ContactSection({
   formspreeEndpoint = "",
   formspreeMailEndpoint = "",
+  turnstileSiteKey = "",
 }: ContactSectionProps) {
   const endpoint =
     formspreeEndpoint || process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT || "";
   const mailEndpoint =
     formspreeMailEndpoint ||
     process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT_MAIL ||
-    "";
+    endpoint;
+  const siteKey =
+    turnstileSiteKey || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
+  // Newsletter state
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [subStatus, setSubStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [subGotcha, setSubGotcha] = useState("");
+  const [subToken, setSubToken] = useState("");
+  const [subResetKey, setSubResetKey] = useState(0);
+  const [subStatus, setSubStatus] = useState<
+    "idle" | "sending" | "done" | "error"
+  >("idle");
+  const [subError, setSubError] = useState("");
+  const pageLoadedAt = useRef<number>(Date.now());
 
+  // Contact modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactSubject, setContactSubject] = useState("");
   const [contactMessage, setContactMessage] = useState("");
-  const [contactStatus, setContactStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [contactGotcha, setContactGotcha] = useState("");
+  const [contactToken, setContactToken] = useState("");
+  const [contactResetKey, setContactResetKey] = useState(0);
+  const [contactStatus, setContactStatus] = useState<
+    "idle" | "sending" | "done" | "error"
+  >("idle");
+  const [contactError, setContactError] = useState("");
+  const modalOpenedAt = useRef<number>(0);
 
   useEffect(() => {
     if (!modalOpen) return;
+    modalOpenedAt.current = Date.now();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setModalOpen(false);
     };
@@ -45,6 +69,26 @@ export function ContactSection({
 
   async function handleSubscribe(e: FormEvent) {
     e.preventDefault();
+    setSubError("");
+
+    // Honeypot: silently succeed for bots
+    if (subGotcha.trim()) {
+      setSubStatus("done");
+      return;
+    }
+
+    // Timing guard: block instant automated posts
+    if (Date.now() - pageLoadedAt.current < MIN_SUBMIT_MS) {
+      setSubStatus("done");
+      return;
+    }
+
+    if (siteKey && !subToken) {
+      setSubError("Please complete the verification check.");
+      setSubStatus("error");
+      return;
+    }
+
     if (!email.trim()) return;
     setSubStatus("sending");
 
@@ -52,12 +96,17 @@ export function ContactSection({
       if (mailEndpoint) {
         const res = await fetch(mailEndpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
           body: JSON.stringify({
             form: "newsletter",
             firstName,
             lastName,
             email,
+            _gotcha: subGotcha,
+            ...(subToken ? { "cf-turnstile-response": subToken } : {}),
           }),
         });
         if (!res.ok) throw new Error("Failed");
@@ -66,13 +115,38 @@ export function ContactSection({
       setFirstName("");
       setLastName("");
       setEmail("");
+      setSubToken("");
+      setSubResetKey((k) => k + 1);
     } catch {
+      setSubError("Something went wrong. Please try again.");
       setSubStatus("error");
+      setSubToken("");
+      setSubResetKey((k) => k + 1);
     }
   }
 
   async function handleContact(e: FormEvent) {
     e.preventDefault();
+    setContactError("");
+
+    // Honeypot: silently succeed for bots
+    if (contactGotcha.trim()) {
+      setContactStatus("done");
+      return;
+    }
+
+    // Timing guard: block instant automated posts
+    if (Date.now() - modalOpenedAt.current < MIN_SUBMIT_MS) {
+      setContactStatus("done");
+      return;
+    }
+
+    if (siteKey && !contactToken) {
+      setContactError("Please complete the verification check.");
+      setContactStatus("error");
+      return;
+    }
+
     if (!contactEmail.trim() || !contactMessage.trim()) return;
     setContactStatus("sending");
 
@@ -80,13 +154,18 @@ export function ContactSection({
       if (endpoint) {
         const res = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
           body: JSON.stringify({
             form: "contact",
             name: contactName,
             email: contactEmail,
             subject: contactSubject,
             message: contactMessage,
+            _gotcha: contactGotcha,
+            ...(contactToken ? { "cf-turnstile-response": contactToken } : {}),
           }),
         });
         if (!res.ok) throw new Error("Failed");
@@ -96,8 +175,13 @@ export function ContactSection({
       setContactEmail("");
       setContactSubject("");
       setContactMessage("");
+      setContactToken("");
+      setContactResetKey((k) => k + 1);
     } catch {
+      setContactError("Could not send message. Please try again.");
       setContactStatus("error");
+      setContactToken("");
+      setContactResetKey((k) => k + 1);
     }
   }
 
@@ -125,7 +209,25 @@ export function ContactSection({
             Thank you for subscribing!
           </p>
         ) : (
-          <form onSubmit={handleSubscribe} className="w-full max-w-[300px] flex flex-col gap-3">
+          <form
+            onSubmit={handleSubscribe}
+            className="w-full max-w-[320px] flex flex-col gap-3"
+          >
+            {/* Honeypot field (hidden from real users) */}
+            <div
+              className="absolute -left-[9999px] opacity-0 pointer-events-none"
+              aria-hidden="true"
+            >
+              <input
+                type="text"
+                name="_gotcha"
+                tabIndex={-1}
+                autoComplete="off"
+                value={subGotcha}
+                onChange={(e) => setSubGotcha(e.target.value)}
+              />
+            </div>
+
             <input
               type="text"
               placeholder="First Name"
@@ -148,6 +250,21 @@ export function ContactSection({
               onChange={(e) => setEmail(e.target.value)}
               className="w-full bg-white text-[#111111] placeholder-[#777777] text-sm px-4 py-3 border-0 rounded-none focus:outline-none focus:ring-2 focus:ring-white/60"
             />
+
+            {siteKey && (
+              <div className="pt-1">
+                <TurnstileWidget
+                  siteKey={siteKey}
+                  resetKey={subResetKey}
+                  onVerify={(token) => {
+                    setSubToken(token);
+                    setSubError("");
+                  }}
+                  onExpire={() => setSubToken("")}
+                />
+              </div>
+            )}
+
             <div className="pt-2">
               <button
                 type="submit"
@@ -159,7 +276,7 @@ export function ContactSection({
             </div>
             {subStatus === "error" && (
               <p className="text-xs text-red-300 mt-1">
-                Something went wrong. Please try again.
+                {subError || "Something went wrong. Please try again."}
               </p>
             )}
           </form>
@@ -171,15 +288,21 @@ export function ContactSection({
 
         {/* Contact Us Block */}
         <div className="mt-16 flex flex-col items-center">
+          <h2 className="text-xl md:text-2xl font-normal tracking-[0.22em] uppercase text-white mb-6">
+            CONTACT US
+          </h2>
           <button
             type="button"
             onClick={() => {
               setContactStatus("idle");
+              setContactError("");
+              setContactToken("");
+              setContactResetKey((k) => k + 1);
               setModalOpen(true);
             }}
             className="grain-btn"
           >
-            CONTACT US
+            OPEN FORM
           </button>
         </div>
       </div>
@@ -224,6 +347,21 @@ export function ContactSection({
               </div>
             ) : (
               <form onSubmit={handleContact} className="flex flex-col gap-4">
+                {/* Honeypot field (hidden from real users) */}
+                <div
+                  className="absolute -left-[9999px] opacity-0 pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <input
+                    type="text"
+                    name="_gotcha"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={contactGotcha}
+                    onChange={(e) => setContactGotcha(e.target.value)}
+                  />
+                </div>
+
                 <div>
                   <label className="block text-[0.7rem] tracking-[0.18em] uppercase text-[#b8b6b2] mb-1.5">
                     Name *
@@ -272,9 +410,24 @@ export function ContactSection({
                     className="w-full bg-white text-[#111111] text-sm px-3.5 py-2.5 border-0 rounded-none focus:outline-none resize-y"
                   />
                 </div>
+
+                {siteKey && (
+                  <div className="pt-1">
+                    <TurnstileWidget
+                      siteKey={siteKey}
+                      resetKey={contactResetKey}
+                      onVerify={(token) => {
+                        setContactToken(token);
+                        setContactError("");
+                      }}
+                      onExpire={() => setContactToken("")}
+                    />
+                  </div>
+                )}
+
                 {contactStatus === "error" && (
                   <p className="text-xs text-red-300">
-                    Could not send message. Please try again.
+                    {contactError || "Could not send message. Please try again."}
                   </p>
                 )}
                 <div className="pt-2">

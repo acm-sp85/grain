@@ -29,5 +29,8 @@ generates a fully static site in `out/` that you can deploy for free on:
 By default, the Subscribe and Contact forms show a clean confirmation state client-side. To receive real submissions without a backend, create a free form at [Formspree](https://formspree.io/) and set:
 ```bash
 FORMSPREE_ENDPOINT=https://formspree.io/f/your-form-id
+# Optional: enable Cloudflare Turnstile CAPTCHA widget on both forms
+TURNSTILE_SITE_KEY=0x4AAAAAAA...
 ```
+Both forms also include a built-in Formspree `_gotcha` honeypot and a minimum fill-time guard out of the box.
 in your `.env.local` or hosting provider's environment variables.

@@ -306,6 +306,11 @@ export default function HomePage() {
           process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT_MAIL ||
           ""
         }
+        turnstileSiteKey={
+          process.env.TURNSTILE_SITE_KEY ||
+          process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+          ""
+        }
       />
     </div>
   );
