@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 interface ContactSectionProps {
@@ -283,7 +284,12 @@ export function ContactSection({
         )}
 
         <p className="text-[0.7rem] tracking-[0.1em] text-[#cfcdca] mt-5">
-          We respect your privacy.
+          <Link
+            href="/privacy"
+            className="hover:text-white underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors"
+          >
+            We respect your privacy.
+          </Link>
         </p>
 
         {/* Contact Us Block */}
